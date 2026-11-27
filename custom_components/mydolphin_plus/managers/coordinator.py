@@ -502,6 +502,16 @@ class MyDolphinPlusCoordinator(DataUpdateCoordinator):
         state_str_fixed = f"{state_str[:2]}.{state_str[2:].ljust(2, '0')}"
         state = float(state_str_fixed)
 
+        # The cloud sends the reading without a decimal point. Below 10 C there is
+        # only one whole-number digit, so splitting after two digits reads 9.8 C as
+        # 98 C. No pool is above 45 C: shift the point one place left, and if the
+        # value is still impossible report unknown rather than a bad number.
+        if state > 45:
+            state = float(f"{state_str[:1]}.{state_str[1:].ljust(2, '0')}")
+
+        if state < 0 or state > 45:
+            state = None
+
         result = {ATTR_STATE: state}
 
         return result
